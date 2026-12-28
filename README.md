@@ -1,6 +1,24 @@
-# Stormline
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo.svg" width="112" alt="Stormline logo">
+  </picture>
+</p>
 
-Live US radar, warnings and forecasts. Open `index.html`, or serve the folder (`python -m http.server 8130`) if you want "Use my location", which some browsers only allow on http.
+<h1 align="center">Stormline</h1>
+
+Stormline shows live US radar, warnings and forecasts on one timeline, from NOAA data.
+
+**[Open Stormline](https://austinz2428.github.io/Stormline/)**
+
+![Nationwide view: radar over the United States, a count of every active alert by type, and the forecast for New York along the timeline](assets/nationwide.jpg)
+
+<p align="center">
+  <img src="assets/new-york.jpg" width="74%" alt="New York with rain on radar, warnings outlined on the map and the next 8 days">
+  <img src="assets/phone.jpg" width="21.4%" alt="Stormline on a phone">
+</p>
+
+Open `index.html`, or serve the folder (`python -m http.server 8130`) if you want "Use my location", which some browsers only allow on http.
 
 No build step, no API keys. Needs an internet connection.
 
