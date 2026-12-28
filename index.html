@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stormline</title>
+<meta name="description" content="Live radar, warnings and forecasts for the United States from NOAA data.">
+<meta name="theme-color" content="#0e1614">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2316211e'/%3E%3Cpath d='M18 4 8 18h7l-2 10 11-15h-7z' fill='%23f4d94a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,300..800&display=swap">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="styles.css?v=2">
+</head>
+<body>
+<main class="app">
+  <aside class="side" aria-label="Weather details">
+    <header class="sky" id="skyHeader">
+      <canvas id="sky" aria-hidden="true"></canvas>
+      <div class="search" id="search">
+        <svg class="search-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4.5 4.5"/></svg>
+        <input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list" aria-label="Find a US city or ZIP code" placeholder="Find a US city or ZIP code" autocomplete="off" spellcheck="false">
+        <ul id="results" role="listbox" aria-label="Places" hidden></ul>
+      </div>
+      <div class="now" id="now"></div>
+    </header>
+    <div class="tabs" role="tablist" aria-label="Area">
+      <button role="tab" id="tab-here" aria-controls="view-here" aria-selected="true">Your place</button>
+      <button role="tab" id="tab-nation" aria-controls="view-nation" aria-selected="false" tabindex="-1">Nationwide</button>
+      <i class="tab-ink" aria-hidden="true"></i>
+    </div>
+    <div class="views">
+      <section class="view" id="view-here" role="tabpanel" aria-labelledby="tab-here" tabindex="-1"></section>
+      <section class="view" id="view-nation" role="tabpanel" aria-labelledby="tab-nation" tabindex="-1" hidden></section>
+      <section class="view detail" id="view-detail" aria-label="Alert details" tabindex="-1" hidden></section>
+    </div>
+  </aside>
+  <section class="stage" aria-label="Weather map">
+    <div id="map"></div>
+    <div class="layers" id="layers" role="group" aria-label="Map layers"></div>
+    <div class="feeds" id="feeds">
+      <button id="feedsBtn" aria-expanded="false" aria-controls="feedsPop"><i class="pulse"></i><span>Connecting</span></button>
+      <div id="feedsPop" hidden></div>
+    </div>
+    <div class="legend" id="legend" aria-label="Map key"></div>
+    <div class="maperr" id="maperr" role="status" hidden></div>
+  </section>
+  <section class="line" aria-label="Timeline" id="line">
+    <div class="line-head">
+      <button class="play" id="play" aria-label="Play radar"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8a.8.8 0 0 0-1.2.7z"/><path class="i-pause" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg></button>
+      <div class="stamp"><strong id="stampTime">–</strong><span id="stampKind"></span></div>
+      <button class="tonow" id="toNow" hidden>Back to now</button>
+    </div>
+    <div class="lanes" id="lanes">
+      <div class="gutter" id="gutter"></div>
+      <div class="plot" id="plot" role="slider" tabindex="0" aria-label="Map and forecast time" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0">
+        <svg id="plotSvg" aria-hidden="true"></svg>
+        <div class="ghost" id="ghost" hidden><b></b></div>
+        <div class="head" id="head"><b></b></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="vendor/maplibre-gl.js"></script>
+<script src="js/data.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/map.js"></script>
+<script src="js/timeline.js"></script>
+<script src="js/panel.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
