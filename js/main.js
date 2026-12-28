@@ -82,9 +82,11 @@
   on('feeds', feeds); setInterval(feeds, 20000);
 
   /* refresh schedule, paused while the tab is hidden */
-  const jobs = [[SL.loadLocal, 1], [SL.loadAlerts, 1], [SL.loadRadar, 1.5], [SL.loadZones, 5], [SL.loadReports, 5], [SL.loadWx, 10], [SL.loadHrrr, 15], [SL.loadOutlook, 20], [SL.loadTropical, 30]].map(([fn, m]) => ({ fn, ms: m * MIN, last: 0 }));
-  const run = j => { if (j.busy) return; j.busy = true; j.last = Date.now(); Promise.resolve(j.fn()).finally(() => j.busy = false); };
-  const pump = () => { if (!document.hidden) jobs.forEach(j => { if (Date.now() - j.last >= j.ms) run(j); }); };
+  const jobs = [[SL.loadLocal, 1], [SL.loadAlerts, 1, 'alerts'], [SL.loadRadar, 1.5, 'radar'], [SL.loadZones, 5, 'zones'], [SL.loadReports, 5, 'reports'], [SL.loadWx, 10, 'forecast'], [SL.loadHrrr, 15, 'hrrr'], [SL.loadOutlook, 20, 'outlook'], [SL.loadTropical, 30, 'tropical']].map(([fn, m, key]) => ({ fn, key, ms: m * MIN, last: 0, fails: 0 }));
+  /* A failed feed tries again after 10, 20, 40… seconds instead of waiting for its next turn. */
+  const due = j => j.last + (j.fails ? Math.min(j.ms, 5000 * 2 ** j.fails) : j.ms);
+  const run = j => { if (j.busy) return; j.busy = true; j.last = Date.now(); Promise.resolve(j.fn()).finally(() => { j.busy = false; const bad = j.key ? S.feeds[j.key]?.error : S.localError; j.fails = bad ? j.fails + 1 : 0; if (bad) j.last = Date.now(); }); };
+  const pump = () => { if (!document.hidden) jobs.forEach(j => { if (Date.now() >= due(j)) run(j); }); };
   document.addEventListener('visibilitychange', pump); addEventListener('online', () => { jobs.forEach(j => j.last = 0); pump(); });
 
   S.place = store.get('place');
