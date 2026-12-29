@@ -22,6 +22,8 @@ Open `index.html`, or serve the folder (`python -m http.server 8130`) if you wan
 
 No build step, no API keys. Needs an internet connection.
 
+Light and dark modes. It follows your device's setting until you use the sun/moon button beside the search box.
+
 | Data | Source | Refresh |
 |---|---|---|
 | Alerts | api.weather.gov, boundaries from NOAA's watch/warning map service | 1 min, 5 min |

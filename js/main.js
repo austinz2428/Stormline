@@ -58,14 +58,14 @@
   $('layers').onclick = e => { const b = e.target.closest('button'); if (!b) return; const id = b.dataset.l; S.layers[id] = id === 'outlook' ? (S.layers.outlook ? 0 : 1) : !S.layers[id]; SL.emit('layers'); };
   function layers() {
     document.querySelectorAll('#layers button').forEach(b => b.setAttribute('aria-pressed', !!S.layers[b.dataset.l]));
-    const s = S.layers, k = (c, n) => `<span><i style="background:${c}"></i>${n}</span>`; let h = '';
+    const s = S.layers, light = document.documentElement.dataset.theme === 'light', k = (c, n) => `<span><i style="background:${c}"></i>${n}</span>`; let h = '';
     if (s.radar) h += '<div class="k-radar"><span>Light</span><i></i><span>Heavy</span></div>';
-    if (s.alerts) h += `<div>${k('#ff3d7f', 'Extreme')}${k('#ff6a45', 'Warning')}${k('#f2b632', 'Watch')}${k('#7fa9c4', 'Advisory')}</div>`;
-    if (s.reports) h += `<div class="dots">${k('#ff3d7f', 'Tornado')}${k('#5fc98a', 'Hail')}${k('#f2b632', 'Wind')}${k('#4fb0dd', 'Flood')}${k('#e8efe9', 'Snow, other')}</div>`;
-    if (s.outlook && S.outlook[s.outlook]) h += `<div>${S.outlook[s.outlook].features.filter(f => f.properties.fill && f.geometry).map(f => k(esc(f.properties.fill), esc(f.properties.LABEL2.replace(/ Risk$/, '').replace('General Thunderstorms', 'Thunderstorms')))).join('') || '<span>No severe risk areas</span>'}</div>`;
+    if (s.alerts) h += `<div>${k('var(--t4)', 'Extreme')}${k('var(--t3)', 'Warning')}${k('var(--t2)', 'Watch')}${k('var(--t1)', 'Advisory')}</div>`;
+    if (s.reports) h += `<div class="dots">${k('var(--t4)', 'Tornado')}${k('var(--hail)', 'Hail')}${k('var(--t2)', 'Wind')}${k('var(--flood)', 'Flood')}${k('var(--other)', 'Snow, other')}</div>`;
+    if (s.outlook && S.outlook[s.outlook]) h += `<div>${S.outlook[s.outlook].features.filter(f => f.properties.fill && f.geometry).map(f => k(esc(light && f.properties.stroke || f.properties.fill), esc(f.properties.LABEL2.replace(/ Risk$/, '').replace('General Thunderstorms', 'Thunderstorms')))).join('') || '<span>No severe risk areas</span>'}</div>`;
     $('legend').innerHTML = h;
   }
-  on('layers', layers); on('outlook', layers); layers();
+  on('layers', layers); on('outlook', layers); on('theme', layers); layers();
 
   /* feed health */
   const fb = $('feedsBtn'), fp = $('feedsPop');

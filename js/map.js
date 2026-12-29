@@ -1,38 +1,61 @@
 SL.map = (() => {
   const { S, esc, on, r } = SL;
   const CONUS = [[-125, 24.2], [-66.5, 49.6]];
-  const TC = ['match', ['get', 'tier'], 4, '#ff3d7f', 3, '#ff6a45', 2, '#f2b632', '#7fa9c4'];
+  /* Basemap colours per theme. Alert and report colours come from the stylesheet, so the map and the lists always agree. */
+  const BASE = {
+    dark: { land: '#1b2724', wood: '#1f2e29', urban: '#25322f', minor: '#2c3a36', main: '#32423d', motor: '#41544e', county: '#5d726a', state: '#7c938a', country: '#a4b8af', village: '#a9bbb2', town: '#b9c9c1', city2: '#cfdcd5', city1: '#e8efe9', halo: 'rgba(10,17,15,.85)', casing: '#0a110f', mark: '#e8efe9', sel: '#f4f8f5', risk: ['get', 'fill'] },
+    light: { land: '#f1f3ec', wood: '#e1eadb', urban: '#e6e9e1', minor: '#dce1d9', main: '#cfd6cd', motor: '#b9c4bb', county: '#8fa198', state: '#73877d', country: '#4d6057', village: '#52645b', town: '#475950', city2: '#30413a', city1: '#16211e', halo: 'rgba(250,252,248,.9)', casing: '#ffffff', mark: '#16211e', sel: '#16211e', risk: ['coalesce', ['get', 'stroke'], ['get', 'fill']] }
+  };
+  function palette() {
+    const css = getComputedStyle(document.documentElement), v = Object.fromEntries(['water', 't1', 't2', 't3', 't4', 'hail', 'flood', 'other'].map(n => [n, css.getPropertyValue(`--${n}`).trim()]));
+    return { ...BASE[document.documentElement.dataset.theme] || BASE.dark, ...v, tier: ['match', ['get', 'tier'], 4, v.t4, 3, v.t3, 2, v.t2, v.t1] };
+  }
   const FC = f => ({ type: 'FeatureCollection', features: f });
   const src = 'omt', font = ['Noto Sans Regular'], bold = ['Noto Sans Bold'];
-  const label = (id, cls, min, max, size, color, extra = {}) => ({ id, type: 'symbol', source: src, 'source-layer': 'place', minzoom: min, maxzoom: max, filter: ['all', ['==', ['get', 'class'], cls], ...(extra.f || [])], layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': extra.bold ? bold : font, 'text-size': size, 'text-max-width': 8, 'text-padding': 6, 'symbol-sort-key': ['coalesce', ['get', 'rank'], 20], ...(extra.l || {}) }, paint: { 'text-color': color, 'text-halo-color': 'rgba(10,17,15,.85)', 'text-halo-width': 1.4 } });
+  const label = (id, cls, min, max, size, color, halo, extra = {}) => ({ id, type: 'symbol', source: src, 'source-layer': 'place', minzoom: min, maxzoom: max, filter: ['all', ['==', ['get', 'class'], cls], ...(extra.f || [])], layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': extra.bold ? bold : font, 'text-size': size, 'text-max-width': 8, 'text-padding': 6, 'symbol-sort-key': ['coalesce', ['get', 'rank'], 20], ...(extra.l || {}) }, paint: { 'text-color': color, 'text-halo-color': halo, 'text-halo-width': 1.4 } });
   const road = (id, cls, min, w, c) => ({ id, type: 'line', source: src, 'source-layer': 'transportation', minzoom: min, filter: ['in', ['get', 'class'], ['literal', cls]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': c, 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], min, .4, 14, w] } });
-  const style = {
-    version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  const style = c => ({
+    version: 8, transition: { duration: 0, delay: 0 }, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     sources: { omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://openfreemap.org">OpenFreeMap</a> · radar <a href="https://mesonet.agron.iastate.edu">Iowa State</a>' } },
-    layers: [
-      { id: 'land', type: 'background', paint: { 'background-color': '#1b2724' } },
-      { id: 'wood', type: 'fill', source: src, 'source-layer': 'landcover', filter: ['==', ['get', 'class'], 'wood'], paint: { 'fill-color': '#1f2e29', 'fill-opacity': .7 } },
-      { id: 'urban', type: 'fill', source: src, 'source-layer': 'landuse', filter: ['==', ['get', 'class'], 'residential'], paint: { 'fill-color': '#25322f', 'fill-opacity': .7 } },
-      { id: 'water', type: 'fill', source: src, 'source-layer': 'water', paint: { 'fill-color': '#0c1514' } },
-      { id: 'river', type: 'line', source: src, 'source-layer': 'waterway', minzoom: 7, paint: { 'line-color': '#0c1514', 'line-width': 1.2 } },
-      road('minor', ['minor', 'service', 'tertiary'], 11, 3, '#2c3a36'), road('main', ['primary', 'secondary', 'trunk'], 7, 4, '#32423d'), road('motor', ['motorway'], 5, 6, '#41544e'),
-      { id: 'slot-radar', type: 'background', layout: { visibility: 'none' } },
-      { id: 'county', type: 'line', source: src, 'source-layer': 'boundary', minzoom: 6, filter: ['==', ['get', 'admin_level'], 6], paint: { 'line-color': '#5d726a', 'line-opacity': .4, 'line-width': .6 } },
-      { id: 'state', type: 'line', source: src, 'source-layer': 'boundary', filter: ['all', ['==', ['get', 'admin_level'], 4], ['!=', ['get', 'maritime'], 1]], paint: { 'line-color': '#7c938a', 'line-opacity': .6, 'line-width': ['interpolate', ['linear'], ['zoom'], 3, .5, 8, 1.4] } },
-      { id: 'country', type: 'line', source: src, 'source-layer': 'boundary', filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]], paint: { 'line-color': '#a4b8af', 'line-opacity': .7, 'line-width': ['interpolate', ['linear'], ['zoom'], 3, .8, 8, 2] } },
-      { id: 'slot-over', type: 'background', layout: { visibility: 'none' } },
-      label('l-village', 'village', 10, 24, 11, '#a9bbb2'), label('l-town', 'town', 7.5, 24, 12, '#b9c9c1'),
-      label('l-city2', 'city', 5.4, 24, 12.5, '#cfdcd5', { f: [['>', ['coalesce', ['get', 'rank'], 20], 5]] }),
-      label('l-city1', 'city', 3.4, 24, ['interpolate', ['linear'], ['zoom'], 4, 11.5, 9, 16], '#e8efe9', { f: [['<=', ['coalesce', ['get', 'rank'], 20], 5]], bold: true })
-    ]
-  };
+    layers: base(c)
+  });
+  const base = c => [
+    { id: 'land', type: 'background', paint: { 'background-color': c.land } },
+    { id: 'wood', type: 'fill', source: src, 'source-layer': 'landcover', filter: ['==', ['get', 'class'], 'wood'], paint: { 'fill-color': c.wood, 'fill-opacity': .7 } },
+    { id: 'urban', type: 'fill', source: src, 'source-layer': 'landuse', filter: ['==', ['get', 'class'], 'residential'], paint: { 'fill-color': c.urban, 'fill-opacity': .7 } },
+    { id: 'water', type: 'fill', source: src, 'source-layer': 'water', paint: { 'fill-color': c.water } },
+    { id: 'river', type: 'line', source: src, 'source-layer': 'waterway', minzoom: 7, paint: { 'line-color': c.water, 'line-width': 1.2 } },
+    road('minor', ['minor', 'service', 'tertiary'], 11, 3, c.minor), road('main', ['primary', 'secondary', 'trunk'], 7, 4, c.main), road('motor', ['motorway'], 5, 6, c.motor),
+    { id: 'slot-radar', type: 'background', layout: { visibility: 'none' } },
+    { id: 'county', type: 'line', source: src, 'source-layer': 'boundary', minzoom: 6, filter: ['==', ['get', 'admin_level'], 6], paint: { 'line-color': c.county, 'line-opacity': .4, 'line-width': .6 } },
+    { id: 'state', type: 'line', source: src, 'source-layer': 'boundary', filter: ['all', ['==', ['get', 'admin_level'], 4], ['!=', ['get', 'maritime'], 1]], paint: { 'line-color': c.state, 'line-opacity': .6, 'line-width': ['interpolate', ['linear'], ['zoom'], 3, .5, 8, 1.4] } },
+    { id: 'country', type: 'line', source: src, 'source-layer': 'boundary', filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]], paint: { 'line-color': c.country, 'line-opacity': .7, 'line-width': ['interpolate', ['linear'], ['zoom'], 3, .8, 8, 2] } },
+    { id: 'slot-over', type: 'background', layout: { visibility: 'none' } },
+    label('l-village', 'village', 10, 24, 11, c.village, c.halo), label('l-town', 'town', 7.5, 24, 12, c.town, c.halo),
+    label('l-city2', 'city', 5.4, 24, 12.5, c.city2, c.halo, { f: [['>', ['coalesce', ['get', 'rank'], 20], 5]] }),
+    label('l-city1', 'city', 3.4, 24, ['interpolate', ['linear'], ['zoom'], 4, 11.5, 9, 16], c.city1, c.halo, { f: [['<=', ['coalesce', ['get', 'rank'], 20], 5]], bold: true })
+  ];
+  const overlays = c => [
+    [{ id: 'outlook-fill', type: 'fill', source: 'outlook', paint: { 'fill-color': ['get', 'fill'], 'fill-opacity': .3 } }, 'slot-radar'],
+    [{ id: 'outlook-line', type: 'line', source: 'outlook', paint: { 'line-color': c.risk, 'line-width': 1.6 } }, 'slot-over'],
+    [{ id: 'alerts-fill', type: 'fill', source: 'alerts', paint: { 'fill-color': c.tier, 'fill-opacity': ['case', ['==', ['get', 'sea'], 1], .09, ['match', ['get', 'tier'], 4, .34, 3, .24, 2, .15, .1]] } }, 'slot-radar'],
+    [{ id: 'alerts-case', type: 'line', source: 'alerts', filter: ['==', ['get', 'own'], 1], paint: { 'line-color': c.casing, 'line-width': 4.5, 'line-opacity': .75 } }, 'slot-over'],
+    [{ id: 'alerts-line', type: 'line', source: 'alerts', layout: { 'line-join': 'round' }, paint: { 'line-color': c.tier, 'line-opacity': ['case', ['==', ['get', 'own'], 1], 1, ['==', ['get', 'sea'], 1], .22, .5], 'line-width': ['case', ['==', ['get', 'own'], 1], 2.2, .8] } }, 'slot-over'],
+    [{ id: 'cone-fill', type: 'fill', source: 'cone', paint: { 'fill-color': c.mark, 'fill-opacity': .13 } }, 'slot-over'],
+    [{ id: 'cone-line', type: 'line', source: 'cone', paint: { 'line-color': c.mark, 'line-opacity': .6, 'line-width': 1.2 } }, 'slot-over'],
+    [{ id: 'track-line', type: 'line', source: 'track', paint: { 'line-color': c.mark, 'line-width': 2 } }, 'slot-over'],
+    [{ id: 'tpoints', type: 'circle', source: 'tpoints', paint: { 'circle-radius': 5.5, 'circle-color': ['step', ['to-number', ['get', 'maxwind']], c.t1, 34, c.t2, 64, c.t3, 96, c.t4], 'circle-stroke-color': c.casing, 'circle-stroke-width': 2 } }, 'slot-over'],
+    [{ id: 'sel-case', type: 'line', source: 'sel', paint: { 'line-color': c.casing, 'line-width': 6 } }, 'slot-over'],
+    [{ id: 'sel-line', type: 'line', source: 'sel', paint: { 'line-color': c.sel, 'line-width': 2.6 } }, 'slot-over'],
+    [{ id: 'reports', type: 'circle', source: 'reports', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 3.6, 8, 7], 'circle-color': ['match', ['get', 'g'], 'tornado', c.t4, 'hail', c.hail, 'wind', c.t2, 'flood', c.flood, c.other], 'circle-stroke-color': c.casing, 'circle-stroke-width': 1.6 } }, 'slot-over']
+  ];
   let map, ready = false, placeMk, popup, shown = null, wanted = null, focus = null, zoneKey = '', dead = false;
   const used = new Map();
   const err = document.getElementById('maperr');
 
   function init() {
     try {
-      map = new maplibregl.Map({ container: 'map', style, bounds: CONUS, fitBoundsOptions: { padding: 14 }, minZoom: 2, maxZoom: 13, attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, renderWorldCopies: false, fadeDuration: 120 });
+      map = new maplibregl.Map({ container: 'map', style: style(palette()), bounds: CONUS, fitBoundsOptions: { padding: 14 }, minZoom: 2, maxZoom: 13, attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, renderWorldCopies: false, fadeDuration: 120 });
     } catch (e) { dead = true; err.hidden = false; err.textContent = 'The map needs WebGL, which is turned off in this browser. Alerts and forecasts still work.'; return; }
     map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
@@ -42,19 +65,7 @@ SL.map = (() => {
       if (innerWidth < 1100) document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
       const geo = id => map.addSource(id, { type: 'geojson', data: FC([]), tolerance: .3 });
       ['outlook', 'alerts', 'cone', 'track', 'tpoints', 'reports', 'sel'].forEach(geo);
-      const add = (l, before = 'slot-over') => map.addLayer(l, before);
-      add({ id: 'outlook-fill', type: 'fill', source: 'outlook', paint: { 'fill-color': ['get', 'fill'], 'fill-opacity': .3 } }, 'slot-radar');
-      add({ id: 'outlook-line', type: 'line', source: 'outlook', paint: { 'line-color': ['get', 'fill'], 'line-width': 1.6 } });
-      add({ id: 'alerts-fill', type: 'fill', source: 'alerts', paint: { 'fill-color': TC, 'fill-opacity': ['case', ['==', ['get', 'sea'], 1], .09, ['match', ['get', 'tier'], 4, .34, 3, .24, 2, .15, .1]] } }, 'slot-radar');
-      add({ id: 'alerts-case', type: 'line', source: 'alerts', filter: ['==', ['get', 'own'], 1], paint: { 'line-color': '#0a110f', 'line-width': 4.5, 'line-opacity': .75 } });
-      add({ id: 'alerts-line', type: 'line', source: 'alerts', layout: { 'line-join': 'round' }, paint: { 'line-color': TC, 'line-opacity': ['case', ['==', ['get', 'own'], 1], 1, ['==', ['get', 'sea'], 1], .22, .5], 'line-width': ['case', ['==', ['get', 'own'], 1], 2.2, .8] } });
-      add({ id: 'cone-fill', type: 'fill', source: 'cone', paint: { 'fill-color': '#e8efe9', 'fill-opacity': .13 } });
-      add({ id: 'cone-line', type: 'line', source: 'cone', paint: { 'line-color': '#e8efe9', 'line-opacity': .6, 'line-width': 1.2 } });
-      add({ id: 'track-line', type: 'line', source: 'track', paint: { 'line-color': '#e8efe9', 'line-width': 2 } });
-      add({ id: 'tpoints', type: 'circle', source: 'tpoints', paint: { 'circle-radius': 5.5, 'circle-color': ['step', ['to-number', ['get', 'maxwind']], '#7fa9c4', 34, '#f2b632', 64, '#ff6a45', 96, '#ff3d7f'], 'circle-stroke-color': '#0a110f', 'circle-stroke-width': 2 } });
-      add({ id: 'sel-case', type: 'line', source: 'sel', paint: { 'line-color': '#0a110f', 'line-width': 6 } });
-      add({ id: 'sel-line', type: 'line', source: 'sel', paint: { 'line-color': '#f4f8f5', 'line-width': 2.6 } });
-      add({ id: 'reports', type: 'circle', source: 'reports', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 3.6, 8, 7], 'circle-color': ['match', ['get', 'g'], 'tornado', '#ff3d7f', 'hail', '#5fc98a', 'wind', '#f2b632', 'flood', '#4fb0dd', '#e8efe9'], 'circle-stroke-color': '#0a110f', 'circle-stroke-width': 1.6 } });
+      overlays(palette()).forEach(([l, before]) => map.addLayer(l, before));
       ready = true; paintPlace(); paintAlerts(); paintReports(); paintOutlook(); paintTropical(); if (wanted) show(wanted);
       map.on('click', click);
       map.on('mousemove', e => { map.getCanvas().style.cursor = hits(e.point).length ? 'pointer' : ''; });
@@ -67,6 +78,12 @@ SL.map = (() => {
     map.on('sourcedata', e => { if (e.sourceId === 'omt' && e.tile) { err.hidden = true; tileFails = 0; } });
     new ResizeObserver(() => map.resize()).observe(document.getElementById('map'));
   }
+
+  function recolor() {
+    if (!map) return; const c = palette();
+    [...base(c), ...overlays(c).map(o => o[0])].forEach(l => { if (map.getLayer(l.id)) Object.entries(l.paint || {}).forEach(([k, v]) => map.setPaintProperty(l.id, k, v)); });
+  }
+  on('theme', recolor);
 
   const queryable = () => ['reports', 'tpoints', 'alerts-fill'].filter(l => map.getLayer(l));
   const hits = p => map.queryRenderedFeatures(p, { layers: queryable() });
