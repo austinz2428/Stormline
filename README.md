@@ -9,7 +9,7 @@
 
 Stormline shows live US radar, warnings and forecasts on one timeline, from NOAA data.
 
-**[Open Stormline](https://austinz2428.github.io/Stormline/)**
+**[Open Stormline](https://stormline-radar.pages.dev/)**
 
 ![Nationwide view: radar over the United States, a count of every active alert by type, and the forecast for New York along the timeline](assets/nationwide.jpg)
 
